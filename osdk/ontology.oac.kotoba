@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-1112
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.senioradminofficesupport.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-1112")
+  (:iri-base "https://itonami.cloud/ns/senior-admin-office-support#")
+
+  (class :senior-admin-office-support/PolicyBriefing
+    (:extends [:kotoba/Resource])
+    (:implements [:senior-admin-office-support/DomainGovernedArtifact])
+    (:primary-key :senior-admin-office-support/entityId)
+    (:required [:senior-admin-office-support/entityId :senior-admin-office-support/title :senior-admin-office-support/policyArea :senior-admin-office-support/draftContent :senior-admin-office-support/reviewStatus :senior-admin-office-support/isUrgent])
+    (:invariant "Every action targeting PolicyBriefing, InterAgencyCorrespondence, or RegulationDraft must have a corresponding GovernorApproval record with")
+    (:meaning "Enforces that no administrative action proceeds without explicit governor-level approval, preventing the actor from exercising binding autho"))
+
+  (class :senior-admin-office-support/ComplianceReview
+    (:extends [:kotoba/Resource])
+    (:implements [:senior-admin-office-support/DomainGovernedArtifact])
+    (:primary-key :senior-admin-office-support/entityId)
+    (:required [:senior-admin-office-support/entityId :senior-admin-office-support/regulationReference :senior-admin-office-support/findings :senior-admin-office-support/riskScore :senior-admin-office-support/reviewerNotes :senior-admin-office-support/completedAt :senior-admin-office-support/isBlocking])
+    (:invariant "The property 'isBinding' on GovernorApproval is always false; no objectType in this ontology carries a field that could encode binding admin")
+    (:meaning "Guarantees that all outputs produced by the support actor are proposals and summaries, never binding directives or administrative orders."))
+
+  (class :senior-admin-office-support/InterAgencyCorrespondence
+    (:extends [:kotoba/Resource])
+    (:implements [:senior-admin-office-support/DomainGovernedArtifact])
+    (:primary-key :senior-admin-office-support/entityId)
+    (:required [:senior-admin-office-support/entityId :senior-admin-office-support/originatingOffice :senior-admin-office-support/targetOffice :senior-admin-office-support/subjectLine :senior-admin-office-support/bodyText :senior-admin-office-support/sentAt :senior-admin-office-support/responseReceived])
+    (:invariant "AuditLedgerEntry.isVerified must be true before any InterAgencyCorrespondence.bodyText containing sensitive data can be dispatched.")
+    (:meaning "Ensures that civil servant or inter-agency data is not disclosed without verification and human oversight."))
+
+  (class :senior-admin-office-support/RegulationDraft
+    (:extends [:kotoba/Resource])
+    (:implements [:senior-admin-office-support/DomainGovernedArtifact])
+    (:primary-key :senior-admin-office-support/entityId)
+    (:required [:senior-admin-office-support/entityId :senior-admin-office-support/draftVersion :senior-admin-office-support/summaryText :senior-admin-office-support/keyProvisions :senior-admin-office-support/effectiveDateProposed :senior-admin-office-support/isFinalized])
+    (:invariant "AuditLedgerEntry records are append-only; no update or deletion action exists in this ontology for audit entries.")
+    (:meaning "Maintains a complete, tamper-evident record of all actor actions for accountability and transparency."))
+
+  (class :senior-admin-office-support/GovernorApproval
+    (:extends [:kotoba/Resource])
+    (:implements [:senior-admin-office-support/DomainGovernedArtifact])
+    (:primary-key :senior-admin-office-support/entityId)
+    (:required [:senior-admin-office-support/entityId :senior-admin-office-support/actionReference :senior-admin-office-support/decision :senior-admin-office-support/conditions :senior-admin-office-support/decidedAt :senior-admin-office-support/isBinding])
+    (:invariant "No ActionType in this ontology directly modifies a final administrative decision; all actions produce drafts, reviews, or audit records requ")
+    (:meaning "Preserves the administrator's role as the sole decision-making agent by ensuring the actor only prepares, summarizes, and proposes."))
+
+  (class :senior-admin-office-support/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:senior-admin-office-support/DomainGovernedArtifact])
+    (:primary-key :senior-admin-office-support/entityId)
+    (:required [:senior-admin-office-support/entityId :senior-admin-office-support/actionType :senior-admin-office-support/actorIdentity :senior-admin-office-support/targetEntityId :senior-admin-office-support/occurredAt :senior-admin-office-support/isVerified])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable audit trail entry recording every action taken by the support actor, ensuring full transparency and accountability."))
+
+  (relation :senior-admin-office-support/briefingSubjectToComplianceReview
+    (:from :senior-admin-office-support/PolicyBriefing)
+    (:to :senior-admin-office-support/ComplianceReview)
+    (:foreign-key :senior-admin-office-support/entityId))
+
+  (relation :senior-admin-office-support/correspondenceReferencesBriefing
+    (:from :senior-admin-office-support/InterAgencyCorrespondence)
+    (:to :senior-admin-office-support/PolicyBriefing)
+    (:foreign-key :senior-admin-office-support/entityId))
+
+  (relation :senior-admin-office-support/regulationDraftReviewedByCompliance
+    (:from :senior-admin-office-support/RegulationDraft)
+    (:to :senior-admin-office-support/ComplianceReview)
+    (:foreign-key :senior-admin-office-support/entityId))
+
+  (relation :senior-admin-office-support/governorApprovalCoversBriefing
+    (:from :senior-admin-office-support/GovernorApproval)
+    (:to :senior-admin-office-support/PolicyBriefing)
+    (:foreign-key :senior-admin-office-support/entityId))
+
+  (relation :senior-admin-office-support/auditEntryRecordsCorrespondence
+    (:from :senior-admin-office-support/AuditLedgerEntry)
+    (:to :senior-admin-office-support/InterAgencyCorrespondence)
+    (:foreign-key :senior-admin-office-support/entityId))
+
+  (action :senior-admin-office-support/draft-policy-briefing
+    (:target :senior-admin-office-support/PolicyBriefing)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new policy briefing draft for review by the administrator's office. Produces a proposal only — no binding directive is issued."))
+
+  (action :senior-admin-office-support/submit-compliance-review
+    (:target :senior-admin-office-support/ComplianceReview)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Initiates a compliance review against a specified regulation reference, producing findings and a risk score for human judgment."))
+
+  (action :senior-admin-office-support/dispatch-interagency-correspondence
+    (:target :senior-admin-office-support/InterAgencyCorrespondence)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Prepares and dispatches formal correspondence to another government office. Requires governor approval before sending."))
+
+  (action :senior-admin-office-support/summarize-regulation-draft
+    (:target :senior-admin-office-support/RegulationDraft)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Generates a structured summary of a regulation draft, highlighting key provisions and proposed effective dates."))
+
+  (action :senior-admin-office-support/record-governor-approval
+    (:target :senior-admin-office-support/GovernorApproval)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Logs a governor-level approval or rejection decision against a pending administrative artifact, maintaining the governance gate."))
+
+  (action :senior-admin-office-support/append-audit-ledger-entry
+    (:target :senior-admin-office-support/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable entry to the audit ledger recording any action taken by the support actor for full traceability."))
+
+)
